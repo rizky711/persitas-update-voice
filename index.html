@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Persitas — Dashboard</title>
+<style>
+:root{--blue:#1677ff;--bg:#f2f4f7;--ink:#172033;--muted:#687386;--line:#e5eaf1}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Arial,sans-serif;color:var(--ink)}
+.app{position:relative;max-width:900px;margin:auto;height:100vh;min-height:0;background:#fff;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 0 30px #14213d0c}
+header{background:var(--blue);color:#fff;padding:15px 16px;display:flex;align-items:center;gap:12px;order:0}
+header h1{font-size:20px;margin:0}header small{display:block;opacity:.85;margin-top:3px}.header-tag{margin-left:auto;font-size:11px;background:#ffffff22;padding:7px 10px;border-radius:20px}
+#menuBtn{border:0;background:#ffffff22;color:white;border-radius:10px;padding:9px 12px;font-size:20px}
+.toolbar{display:flex;gap:8px;padding:10px;border-bottom:1px solid var(--line);overflow:auto;order:2}
+.toolbar button,.chip{border:1px solid var(--line);background:white;border-radius:20px;padding:8px 12px;white-space:nowrap;color:var(--ink)}
+.toolbar button.active{background:#eaf2ff;border-color:#a9ccff;color:#075acb}
+#chat{padding:12px 16px 18px;flex:1 1 auto;min-height:0;overflow-y:auto;background:#fbfcfe;-webkit-overflow-scrolling:touch;order:4}
+.msg{max-width:86%;padding:11px 13px;border-radius:15px;margin:9px 0;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.bot{background:#edf2f8;border-top-left-radius:4px}.user{background:var(--blue);color:#fff;margin-left:auto;border-top-right-radius:4px}
+.time{font-size:10px;opacity:.65;margin-top:5px}
+.composer{display:flex;gap:7px;padding:10px 12px;border-bottom:1px solid var(--line);background:#fff;position:relative;width:100%;z-index:2;box-sizing:border-box;order:3}
+input{min-width:0;flex:1;border:1px solid #d7deea;border-radius:12px;padding:13px;font-size:15px;outline:none}
+input:focus{border-color:var(--blue)}#entry{font-size:16px;min-height:46px}#voiceInput,#voiceToggle{border:0;border-radius:11px;background:#eaf2ff;color:#075acb;min-width:43px;font-size:18px}#voiceInput.listening{background:#ffe4e4;color:#b42318}#send{background:var(--blue);color:white;border:0;border-radius:12px;padding:0 18px;font-weight:bold}
+.panel{display:none;position:absolute;top:166px;left:0;right:0;z-index:10;padding:12px;border-bottom:1px solid var(--line);max-height:calc(100% - 240px);overflow:auto;order:2.5;background:#fff;box-shadow:0 8px 18px #14213d18}.panel.show{display:block}
+.panel input{width:100%;margin-bottom:10px}.categories{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.cmd{border:1px solid var(--line);border-radius:10px;padding:9px;background:white;text-align:left}
+.cmd b{display:block;color:var(--blue);font-size:13px}.cmd span{font-size:11px;color:var(--muted)}
+footer{font-size:11px;color:var(--muted);text-align:center;padding:6px;flex:0 0 auto;order:5}
+@media(min-width:650px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.msg{max-width:75%}}
+.typing{display:flex;align-items:center;gap:10px;max-width:86%;padding:10px 13px;margin:9px 0;background:#edf2f8;border-radius:15px;border-top-left-radius:4px;color:var(--muted);font-size:12px}
+.ball{width:17px;height:17px;border-radius:50%;background:var(--blue);box-shadow:0 0 0 0 #1677ff55;animation:pulseBall .65s ease-in-out infinite alternate;position:relative}
+.ball.kick{animation:kickBall .55s ease-in forwards}
+@keyframes pulseBall{from{transform:scale(.72);box-shadow:0 0 0 0 #1677ff55}to{transform:scale(1.12);box-shadow:0 0 0 8px #1677ff10}}
+@keyframes kickBall{0%{transform:translateX(0) scale(1.1)}35%{transform:translateX(12px) translateY(-8px) scale(1.05)}100%{transform:translateX(65px) translateY(4px) scale(.7);opacity:.15}}
+@media(max-height:430px){header{padding:8px 12px}header h1{font-size:17px}.toolbar{padding:5px}.composer{padding:6px 8px}}
+</style>
+
+<style>
+body{background:#f2f4f7}
+.screen{display:none;min-height:100vh;padding:24px 16px;align-items:center;justify-content:center}
+.screen.show{display:flex}
+.hero{width:100%;max-width:900px;margin:auto;background:linear-gradient(135deg,#0c3d91,#1677ff 60%,#56a5ff);color:#fff;border-radius:26px;padding:34px 24px;box-shadow:0 18px 55px #124c9b2b}
+.brandmark{width:58px;height:58px;border-radius:18px;background:#ffffff22;display:grid;place-items:center;font-size:30px;margin-bottom:22px}
+.hero h1{font-size:clamp(34px,8vw,58px);margin:0 0 12px;letter-spacing:-1.5px}
+.hero p{line-height:1.6;color:#e8f2ff;max-width:590px}
+.hero-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}
+.primary,.secondary,.auth-btn{border:0;border-radius:13px;padding:13px 18px;font-size:15px;font-weight:bold;cursor:pointer}
+.primary{background:#fff;color:#075acb}.secondary{background:#ffffff20;color:#fff;border:1px solid #ffffff55}
+.auth-card{width:100%;max-width:420px;background:#fff;border:1px solid #e5eaf1;border-radius:22px;padding:24px;box-shadow:0 14px 45px #14213d12}
+.auth-card h2{margin:0 0 6px}.auth-card p{color:#687386;font-size:14px;line-height:1.5}
+.auth-card label{display:block;font-size:13px;font-weight:bold;margin:15px 0 6px}
+.auth-card input{width:100%;padding:13px;border:1px solid #d7deea;border-radius:11px;font-size:16px}
+.auth-btn{width:100%;background:#1677ff;color:#fff;margin-top:18px}
+.auth-link{background:none;border:0;color:#1268df;padding:12px 0;cursor:pointer}
+.auth-note{font-size:12px!important;background:#f2f6ff;padding:10px;border-radius:10px}
+.auth-error{color:#c62828!important;min-height:18px}
+#userBadge{margin-left:auto;font-size:12px;background:#ffffff22;border-radius:20px;padding:7px 10px}
+#logoutBtn{border:1px solid #ffffff66;background:#ffffff18;color:white;border-radius:9px;padding:8px 10px}
+#appScreen{padding:0;min-height:100vh;align-items:stretch}
+.app{height:100vh;min-height:0}
+@media(max-width:520px){.hero{padding:28px 20px;border-radius:20px}.screen{padding:14px}.auth-card{padding:20px}}
+</style>
+
+
+<style>
+.drawer-notes{border-top:1px solid #e5eaf1;padding-top:12px;display:flex;flex-direction:column;gap:7px}
+.drawer-notes-head{display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:bold}
+#notesStatus{font-size:10px;color:#687386;font-weight:normal}
+#quickNotesText{display:block;width:100%;min-height:76px;resize:vertical;border:1px solid #d7deea;border-radius:10px;padding:9px;font:14px Arial,sans-serif;background:#fff}
+.drawer-notes-actions{display:flex;justify-content:flex-end;gap:7px}
+.drawer-notes-actions button{border:0;border-radius:8px;padding:7px 11px;background:#eaf2ff;color:#075acb;font-weight:bold}
+.drawer-notes-actions #saveQuickNotes{background:#1677ff;color:#fff}
+.composer{order:3;display:flex;gap:7px;padding:10px 12px;border-bottom:1px solid var(--line);background:#fff;position:relative;width:100%;z-index:2;box-sizing:border-box}
+.composer #entry{flex:1;min-width:0}
+.voicebar{order:5;display:flex;justify-content:center;gap:12px;padding:9px 12px;background:#fff;border-top:1px solid var(--line)}
+.voicebar button{border:0;border-radius:11px;background:#eaf2ff;color:#075acb;min-width:48px;min-height:42px;font-size:19px}
+.voicebar #voiceInput.listening{background:#ffe4e4;color:#b42318}
+</style>
+
+<style>
+#historyToggle{border:0;background:#ffffff22;color:white;border-radius:10px;padding:9px 11px;font-size:18px;cursor:pointer}
+.history-drawer{position:fixed;z-index:50;inset:0 auto 0 0;width:min(82vw,310px);background:#fff;box-shadow:12px 0 40px #10182835;transform:translateX(-110%);transition:transform .22s ease;padding:16px;display:flex;flex-direction:column;gap:12px}
+.history-drawer.open{transform:translateX(0)}
+.history-shade{display:none;position:fixed;z-index:49;inset:0;background:#10182866}
+.history-shade.open{display:block}
+.history-top{display:flex;align-items:center;justify-content:space-between;font-weight:800;font-size:18px}
+.history-new{border:0;border-radius:12px;padding:12px;background:#1677ff;color:#fff;font-weight:700}
+.history-list{overflow:auto;display:flex;flex-direction:column;gap:7px;max-height:34vh}
+.history-item{border:1px solid #e5eaf1;background:#f8faff;border-radius:11px;padding:10px;text-align:left;color:#1c2738;cursor:pointer}
+.history-item.active{border-color:#1677ff;background:#eaf2ff}
+.history-item strong{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.history-item small{display:block;color:#788397;margin-top:4px}
+.history-empty{font-size:13px;color:#788397;line-height:1.5}
+@media(min-width:760px){.history-drawer{width:300px}}
+</style>
+
+<style>
+#alarmPanel{display:none;position:fixed;inset:0;background:#10182899;z-index:3000;align-items:center;justify-content:center;padding:18px}
+#alarmPanel.open{display:flex}
+.alarm-card{width:min(100%,390px);background:white;border-radius:18px;padding:18px;box-shadow:0 18px 60px #0003}
+.alarm-card h2{margin:0 0 8px;font-size:20px}.alarm-card p{color:#687386;font-size:13px;line-height:1.45}
+.alarm-card label{display:block;font-size:13px;font-weight:bold;margin:12px 0 6px}
+.alarm-card input,.alarm-card select{width:100%;padding:12px;border:1px solid #d7deea;border-radius:10px;background:white}
+.alarm-actions{display:flex;gap:8px;margin-top:16px}.alarm-actions button{flex:1;padding:12px;border:0;border-radius:10px;font-weight:bold}
+#alarmSave{background:#1677ff;color:white}#alarmCancel,#alarmStop{background:#edf2f8;color:#172033}
+#alarmStop{display:none;position:fixed;z-index:3001;left:50%;bottom:82px;transform:translateX(-50%);padding:14px 22px;border:0;border-radius:14px;background:#d92d20;color:white;font-weight:bold;box-shadow:0 5px 20px #0003}
+</style>
+
+</head>
+<body>
+
+<section id="landingScreen" class="screen show">
+  <div class="hero">
+    <div class="brandmark">🤖</div>
+    <div style="font-size:13px;font-weight:bold;letter-spacing:2px;color:#d6e9ff">PERSITAS • YOUR LOCAL ASSISTANT</div>
+    <h1>Halo, aku Persitas.</h1>
+    <p>Dashboard asisten offline dengan 200 program, alat bantu teks, kalkulator, permainan sederhana, catatan, dan fitur chat.</p>
+    <div class="hero-actions">
+      <button class="primary" id="tryFree">Coba Gratis →</button>
+      
+    </div>
+    <p style="font-size:12px;margin-top:28px;opacity:.8">Tanpa buat akun • Tanpa API • Riwayat tersimpan di browser perangkat ini</p>
+  </div>
+</section>
+
+<div id="appScreen" class="screen">
+<div id="historyShade" class="history-shade"></div>
+<aside id="historyDrawer" class="history-drawer" aria-label="Riwayat obrolan">
+  <div class="history-top"><span>💬 Riwayat obrolan</span><button id="historyClose" class="auth-link">✕</button></div>
+  <button id="newChat" class="history-new">＋ Obrolan baru</button>
+  <div id="historyList" class="history-list"></div>
+  <div class="history-empty">Riwayat tersimpan di browser perangkat ini.</div>
+  <section class="drawer-notes">
+    <div class="drawer-notes-head"><strong>📝 Catatan</strong><span id="notesStatus">Tersimpan</span></div>
+    <textarea id="quickNotesText" rows="3" placeholder="Tulis catatanmu di sini..."></textarea>
+    <div class="drawer-notes-actions"><button id="saveQuickNotes" type="button">Simpan</button><button id="clearQuickNotes" type="button">Hapus</button></div>
+  </section>
+</aside>
+
+<div class="app">
+<header><button id="historyToggle" aria-label="Riwayat obrolan">☰</button><div><h1>Persitas</h1><small>200 program lokal • tanpa API</small></div><span class="header-tag">Offline</span></header>
+
+<div class="toolbar">
+<button class="active" data-tab="chat">Chat</button><button data-tab="commands">200 Program</button><button data-tab="about">Info</button>
+</div>
+<section id="panel" class="panel">
+<input id="search" placeholder="Cari perintah, misalnya kalkulator atau game...">
+<div id="categories" class="categories"></div><div id="commandGrid" class="grid"></div>
+</section>
+<div class="composer"><input id="entry" placeholder="Ketik .menu atau pilih perintah..." autocomplete="off"><button id="send">Kirim</button></div>
+<main id="chat" aria-live="polite"></main>
+<div class="voicebar"><button id="voiceInput" type="button" aria-label="Masukan suara" title="Masukan suara">🎙️</button><button id="voiceToggle" type="button" aria-label="Suara balasan" title="Aktif/nonaktif suara balasan">🔇</button><span style="align-self:center;font-size:11px;color:#687386">Voice</span></div>
+<footer>Persitas • Dashboard dan 200 program lokal. Riwayat tersimpan di browser ini.</footer>
+</div>
+</div>
+
+
+<div id="alarmPanel" role="dialog" aria-modal="true" aria-labelledby="alarmTitle">
+ <div class="alarm-card">
+  <h2 id="alarmTitle">⏰ Atur alarm Tio</h2>
+  <p>Tentukan jamnya, lalu pilih suara normal atau audio dari folder HP.</p>
+  <label for="alarmTime">Waktu alarm</label>
+  <input id="alarmTime" type="time">
+  <label for="alarmSound">Jenis suara</label>
+  <select id="alarmSound"><option value="normal">Suara normal Tio</option><option value="file">Pakai file audio sendiri</option></select>
+  <div id="alarmFileWrap" style="display:none">
+   <label for="alarmFile">Pilih file suara dari folder HP</label>
+   <input id="alarmFile" type="file" accept="audio/*">
+  </div>
+  <div class="alarm-actions"><button id="alarmCancel" type="button">Batal</button><button id="alarmSave" type="button">Simpan alarm</button></div>
+ </div>
+</div>
+<button id="alarmStop" type="button">Matikan alarm</button>
+
+<script>
+(function(){
+  const landing=document.getElementById("landingScreen");
+  const app=document.getElementById("appScreen");
+  document.getElementById("tryFree").onclick=()=>{
+    landing.classList.remove("show"); app.classList.add("show");
+  };
+})();
+</script>
+
+<script>
+const $=s=>document.querySelector(s);
+const chat=$("#chat"), entry=$("#entry"), panel=$("#panel");
+const now=()=>new Date().toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"});
+function add(text,who="bot"){const el=document.createElement("div");el.className="msg "+who;el.textContent=text;const t=document.createElement("div");t.className="time";t.textContent=now();el.appendChild(t);chat.appendChild(el);chat.scrollTop=chat.scrollHeight;saveHistory();if(who==="bot")speakReply(text);}
+function saveHistory(){try{localStorage.setItem("tio_history_v1",chat.innerHTML)}catch(e){}}
+function loadHistory(){try{const h=localStorage.getItem("tio_history_v1");if(h)chat.innerHTML=h;else add("Halo! Aku Persitas Bot. 😎\nKetik .menu untuk melihat 200 program. Contoh: .kalkulator 12*8");}catch(e){add("Halo! Aku Tio. Ketik .menu untuk mulai.");}}
+const commands=[];
+function reg(category,cmd,desc,run){commands.push({category,cmd,desc,run});}
+const clean=s=>s.trim();
+const argOf=s=>s.replace(/^\S+\s*/,"").trim();
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const escapeHTML=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function calc(s){if(!/^[0-9+*/().%\s-]+$/.test(s))throw Error("Gunakan angka dan operator + - * / % ( ).");const v=Function('"use strict";return ('+s+')')();if(!Number.isFinite(v))throw Error("Perhitungan tidak valid.");return v;}
+function need(s,label="Teks"){if(!s)throw Error("Masukkan "+label+" setelah perintah.");return s;}
+function textTool(fn,label){return a=>label+":\n"+fn(need(a));}
+function randomInt(a){let p=(a||"1 100").split(/\s+/).map(Number);let lo=p.length>1?p[0]:1,hi=p.length>1?p[1]:p[0];if(!Number.isFinite(lo)||!Number.isFinite(hi)||hi<lo)throw Error("Contoh: .acak 1 100");return "Angka acak: "+(Math.floor(Math.random()*(hi-lo+1))+lo);}
+function dateText(){return new Date().toLocaleDateString("id-ID",{weekday:"long",year:"numeric",month:"long",day:"numeric"});}
+function timeText(){return new Date().toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit",second:"2-digit"});}
+function store(key,val){localStorage.setItem("tio_"+key,val);return "Tersimpan di browser ini.";}
+function read(key){return localStorage.getItem("tio_"+key)||"Belum ada data tersimpan.";}
+function wordCount(s){let w=s.trim()?s.trim().split(/\s+/):[];return `Kata: ${w.length}\nKarakter: ${s.length}\nTanpa spasi: ${s.replace(/\s/g,"").length}`;}
+function reverse(s){return [...s].reverse().join("");}
+function titleCase(s){return s.toLowerCase().replace(/\b[a-z]/g,c=>c.toUpperCase());}
+function sortWords(s){return s.split(/\s+/).sort((a,b)=>a.localeCompare(b,"id")).join(" ");}
+function translateToEnglish(text){
+  const phrases={"halo":"hello","hai":"hi","selamat pagi":"good morning","selamat siang":"good afternoon","selamat malam":"good evening","apa kabar":"how are you","apa kabar?":"how are you?","terima kasih":"thank you","makasih":"thanks","sama-sama":"you're welcome","sampai jumpa":"see you","selamat tinggal":"goodbye","aku":"i","saya":"i","kamu":"you","dia":"he/she","kami":"we","kita":"we","mereka":"they","makan":"eat","minum":"drink","air":"water","rumah":"house","sekolah":"school","teman":"friend","keluarga":"family","kucing":"cat","anjing":"dog","buku":"book","mobil":"car","motor":"motorcycle","besar":"big","kecil":"small","bagus":"good","buruk":"bad","senang":"happy","sedih":"sad","cepat":"fast","lambat":"slow","tolong":"please/help","maaf":"sorry","ya":"yes","tidak":"no","sudah":"already","belum":"not yet","ingin":"want","suka":"like","cinta":"love","hari":"day","malam":"night","pagi":"morning","makan nasi":"eat rice"};
+  const q=text.trim().toLowerCase(); if(phrases[q]) return phrases[q];
+  const words=q.split(/(\s+)/);let changed=false;
+  const out=words.map(w=>{if(/^\s+$/.test(w))return w; if(phrases[w]){changed=true;return phrases[w]}return w});
+  if(changed)return out.join("");
+  return "Kamus offline belum mengenali kalimat itu. Coba frasa sederhana, misalnya .translate selamat pagi. Penerjemahan kalimat bebas membutuhkan layanan online.";
+}
+
+// 1–20: Bot dan teks
+[
+[".menu","Daftar semua program",()=>{panel.classList.add("show");showCommands();return "Menu 200 program dibuka."; }],
+[".help","Cara memakai Tio",()=>"Ketik nama perintah dengan titik. Contoh: .kalkulator 5*9 atau .hurufbesar halo."],
+[".ping","Cek respons bot",()=>"Pong! Persitas aktif."],
+[".info","Informasi bot",()=>"Persitas Bot adalah bot berbasis aturan lokal. Tidak memakai API dan tidak bisa menjawab semua pertanyaan seperti AI online."],
+[".versi","Versi aplikasi",()=>"Persitas Bot versi 1.0 — paket 200 program."],
+[".waktu","Waktu sekarang",()=>timeText()],
+[".tanggal","Tanggal sekarang",()=>dateText()],
+[".halo","Sapaan",()=>"Halo juga! Ada yang mau kamu coba?"],
+[".owner","Info pembuat",()=>"Bot ini dibuat dan dapat kamu ubah sendiri. Isi nama pembuat di kode jika ingin menampilkannya."],
+[".clear","Bersihkan layar chat",()=>{chat.innerHTML="";saveHistory();return "Layar chat dibersihkan."; }],
+[".hurufbesar","Ubah ke huruf besar",textTool(s=>s.toUpperCase(),"Hasil")],
+[".hurufkecil","Ubah ke huruf kecil",textTool(s=>s.toLowerCase(),"Hasil")],
+[".kapital","Kapital awal kata",textTool(titleCase,"Hasil")],
+[".balik","Balik teks",textTool(reverse,"Hasil")],
+[".hitungkata","Hitung kata dan karakter",textTool(wordCount,"Hasil")],
+[".rapikan","Rapikan spasi",textTool(s=>s.replace(/\s+/g," ").trim(),"Hasil")],
+[".urutkata","Urutkan kata A-Z",textTool(sortWords,"Hasil")],
+[".hapusspasi","Hapus semua spasi",textTool(s=>s.replace(/\s/g,""),"Hasil")],
+[".garis","Buat garis pemisah",a=>"─".repeat(Math.max(3,Math.min(40,Number(a)||20)))],
+[".emoji","Pilih emoji acak",()=>pick(["😀","😎","🚀","🌟","🎮","🐱","🍀","🔥","🎉","🤖"])],
+].forEach(([c,d,f])=>reg("Bot & teks",c,d,f));
+
+// 21–40: Kalkulator dan angka
+[
+[".kalkulator","Hitung matematika",a=>"Hasil: "+calc(need(a,"perhitungan"))],
+[".tambah","Penjumlahan dua angka",a=>{let [x,y]=need(a,"dua angka").split(/[ ,]+/).map(Number);return "Hasil: "+(x+y)}],
+[".kurang","Pengurangan dua angka",a=>{let [x,y]=need(a,"dua angka").split(/[ ,]+/).map(Number);return "Hasil: "+(x-y)}],
+[".kali","Perkalian dua angka",a=>{let [x,y]=need(a,"dua angka").split(/[ ,]+/).map(Number);return "Hasil: "+(x*y)}],
+[".bagi","Pembagian dua angka",a=>{let [x,y]=need(a,"dua angka").split(/[ ,]+/).map(Number);if(y===0)throw Error("Tidak bisa membagi dengan nol.");return "Hasil: "+(x/y)}],
+[".pangkat","Pangkat: angka pangkat",a=>{let [x,y]=need(a).split(/[ ,]+/).map(Number);return "Hasil: "+Math.pow(x,y)}],
+[".akar","Akar kuadrat",a=>{let n=Number(need(a));if(n<0)throw Error("Masukkan angka nol atau lebih.");return "Akar: "+Math.sqrt(n)}],
+[".bulat","Bulatkan angka",a=>"Hasil: "+Math.round(Number(need(a)))],
+[".floor","Pembulatan ke bawah",a=>"Hasil: "+Math.floor(Number(need(a)))],
+[".ceil","Pembulatan ke atas",a=>"Hasil: "+Math.ceil(Number(need(a)))],
+[".acak","Angka acak",randomInt],
+[".dadu","Lempar dadu",()=>"Dadu: 🎲 "+(1+Math.floor(Math.random()*6))],
+[".koin","Lempar koin",()=>"Hasil: "+pick(["Angka","Gambar"])],
+[".persen","Hitung persen: nilai persen",a=>{let [x,y]=need(a).split(/[ ,]+/).map(Number);return `${x}% dari ${y} = ${x/100*y}`}],
+[".rata","Rata-rata angka",a=>{let n=need(a).split(/[ ,]+/).map(Number);return "Rata-rata: "+n.reduce((x,y)=>x+y,0)/n.length}],
+[".maks","Angka terbesar",a=>"Terbesar: "+Math.max(...need(a).split(/[ ,]+/).map(Number))],
+[".min","Angka terkecil",a=>"Terkecil: "+Math.min(...need(a).split(/[ ,]+/).map(Number))],
+[".faktorial","Faktorial 0–18",a=>{let n=Number(need(a));if(!Number.isInteger(n)||n<0||n>18)throw Error("Masukkan bilangan bulat 0 sampai 18.");let v=1;for(let i=2;i<=n;i++)v*=i;return n+"! = "+v}],
+[".prima","Cek bilangan prima",a=>{let n=Number(need(a));if(!Number.isInteger(n)||n<2)return "Bukan bilangan prima.";for(let i=2;i<=Math.sqrt(n);i++)if(n%i===0)return "Bukan bilangan prima.";return "Bilangan prima."}],
+[".genap","Cek genap atau ganjil",a=>Number(need(a))%2===0?"Bilangan genap.":"Bilangan ganjil."]
+].forEach(([c,d,f])=>reg("Matematika",c,d,f));
+
+// 41–60: waktu, konversi, tanggal
+[
+[".stopwatch","Catat waktu saat ini",()=>"Waktu mulai dicatat: "+timeText()],
+[".timer","Timer sederhana (detik)",a=>{let n=Number(need(a,"jumlah detik"));if(!Number.isInteger(n)||n<1||n>3600)throw Error("Masukkan 1–3600 detik. Timer berjalan di tab ini.");let end=Date.now()+n*1000;let id=setInterval(()=>{let left=Math.ceil((end-Date.now())/1000);if(left<=0){clearInterval(id);add("⏰ Timer selesai!");}},1000);return `Timer ${n} detik dimulai. Jangan tutup tab ini.`}],
+[".tahun","Tahun sekarang",()=>String(new Date().getFullYear())],
+[".bulan","Bulan sekarang",()=>new Date().toLocaleDateString("id-ID",{month:"long"})],
+[".hari","Hari sekarang",()=>new Date().toLocaleDateString("id-ID",{weekday:"long"})],
+[".umur","Perkiraan umur dari tahun lahir",a=>{let y=Number(need(a,"tahun lahir"));return "Perkiraan umur: "+(new Date().getFullYear()-y)+" tahun (belum memperhitungkan ulang tahun)."}],
+[".detikmenit","Detik ke menit",a=>(Number(need(a))/60)+" menit"],
+[".menitdetik","Menit ke detik",a=>(Number(need(a))*60)+" detik"],
+[".jammenit","Jam ke menit",a=>(Number(need(a))*60)+" menit"],
+[".menitjam","Menit ke jam",a=>(Number(need(a))/60)+" jam"],
+[".kmeter","Kilometer ke meter",a=>(Number(need(a))*1000)+" meter"],
+[".meterkm","Meter ke kilometer",a=>(Number(need(a))/1000)+" km"],
+[".cmeter","Sentimeter ke meter",a=>(Number(need(a))/100)+" meter"],
+[".metercm","Meter ke sentimeter",a=>(Number(need(a))*100)+" cm"],
+[".kggram","Kilogram ke gram",a=>(Number(need(a))*1000)+" gram"],
+[".gramkg","Gram ke kilogram",a=>(Number(need(a))/1000)+" kg"],
+[".literml","Liter ke mililiter",a=>(Number(need(a))*1000)+" ml"],
+[".mlliter","Mililiter ke liter",a=>(Number(need(a))/1000)+" liter"],
+[".celsiusf","Celsius ke Fahrenheit",a=>(Number(need(a))*9/5+32).toFixed(2)+" °F"],
+[".fcelsius","Fahrenheit ke Celsius",a=>((Number(need(a))-32)*5/9).toFixed(2)+" °C"]
+].forEach(([c,d,f])=>reg("Waktu & konversi",c,d,f));
+
+// 61–80: permainan ringan
+[
+[".tebakangka","Tebak angka 1–10",()=>{let n=1+Math.floor(Math.random()*10);sessionStorage.setItem("tio_number",String(n));return "Aku sudah memilih angka 1–10. Coba tebak dengan .jawabangka ANGKA."}],
+[".jawabangka","Jawab tebak angka",a=>{let n=Number(need(a));let target=Number(sessionStorage.getItem("tio_number"));if(!target)return "Mulai dulu dengan .tebakangka.";if(!Number.isInteger(n)||n<1||n>10)throw Error("Pilih angka bulat 1 sampai 10.");if(n===target){sessionStorage.removeItem("tio_number");return "Benar! Angkanya "+target+" 🎉 Mulai lagi dengan .tebakangka.";}return n<target?"Belum tepat, angkaku lebih besar.":"Belum tepat, angkaku lebih kecil."}],
+[".gunting","Gunting batu kertas",a=>{let u=need(a).toLowerCase(),b=pick(["gunting","batu","kertas"]);if(!["gunting","batu","kertas"].includes(u))throw Error("Pilih gunting, batu, atau kertas.");let r=u===b?"Seri!":((u==="batu"&&b==="gunting")||(u==="gunting"&&b==="kertas")||(u==="kertas"&&b==="batu"))?"Kamu menang!":"Tio menang!";return `Kamu: ${u}\nTio: ${b}\n${r}`}],
+[".tebakemoji","Tebak emoji",()=>{let x=pick([{e:"🐱",h:"kucing"},{e:"🍎",h:"apel"},{e:"🚗",h:"mobil"},{e:"🌞",h:"matahari"}]);sessionStorage.setItem("tio_emoji",x.h);return "Apa arti emoji "+x.e+"? Jawab dengan .jawabemoji jawabanmu."}],
+[".jawabemoji","Jawab tebak emoji",a=>need(a).toLowerCase()===sessionStorage.getItem("tio_emoji")?"Benar! 🎉": "Belum tepat. Coba lagi atau mulai .tebakemoji."],
+[".pilih","Pilih salah satu pilihan",a=>pick(need(a).split("|").map(x=>x.trim()).filter(Boolean))],
+[".acakkata","Acak susunan kata",a=>{let w=need(a).split(/\s+/);return w.sort(()=>Math.random()-.5).join(" ")}],
+[".dadu2","Lempar dua dadu",()=>{let a=1+Math.floor(Math.random()*6),b=1+Math.floor(Math.random()*6);return `🎲 ${a} + ${b} = ${a+b}`}],
+[".tantangan","Tantangan kreatif aman",()=>pick(["Gambar benda di dekatmu dalam 60 detik.","Buat cerita tiga kalimat tentang robot.","Sebutkan lima hewan dalam 10 detik.","Ciptakan nama kota fiksi."])],
+[".tebakwarna","Tebak warna",()=>{let x=pick(["merah","biru","hijau","kuning"]);sessionStorage.setItem("tio_color",x);return "Aku memilih salah satu warna dasar. Tebak dengan .jawabwarna warna."}],
+[".jawabwarna","Jawab tebak warna",a=>need(a).toLowerCase()===sessionStorage.getItem("tio_color")?"Betul!":"Belum tepat. Coba lagi atau mulai .tebakwarna."],
+[".faktaacak","Fakta singkat",()=>pick(["Gurita memiliki tiga jantung.","Lebah berkomunikasi dengan gerakan tubuh.","Bumi bukan bola sempurna; sedikit pepat di kutub.","Cahaya Matahari membutuhkan sekitar 8 menit untuk sampai ke Bumi."])],
+[".tebakhewan","Tebak hewan",()=>{let x=pick(["gajah","kucing","paus","elang"]);sessionStorage.setItem("tio_animal",x);return "Aku memilih hewan. Petunjuk: "+({gajah:"bertubuh besar dan berbelalai",kucing:"sering dipelihara",paus:"mamalia laut",elang:"burung pemangsa"}[x])+". Jawab .jawabhewan nama."}],
+[".jawabhewan","Jawab tebak hewan",a=>need(a).toLowerCase()===sessionStorage.getItem("tio_animal")?"Tepat! 🥳":"Belum benar, coba lagi."],
+[".acakhuruf","Acak huruf",a=>[...need(a)].sort(()=>Math.random()-.5).join("")],
+[".hitungmundur","Buat hitung mundur teks",a=>{let n=Number(need(a));if(n<1||n>100)throw Error("Masukkan angka 1–100.");return Array.from({length:n},(_,i)=>n-i).join(" • ")+" • MULAI!";}],
+[".bingo","Nomor bingo 1–75",()=>String(1+Math.floor(Math.random()*75))],
+[".lemparbola","Jawaban bola ajaib",()=>pick(["Ya, mungkin!","Coba lagi nanti.","Sepertinya iya.","Belum bisa dipastikan.","Fokus dan cari informasi dulu."])],
+[".ceritapendek","Buat cerita mini",()=>pick(["Robot kecil tersesat di perpustakaan. Ia menemukan peta dan akhirnya pulang.","Seekor kucing menemukan kotak misterius. Isinya ternyata mainan baru.","Di kota awan, setiap rumah punya taman terbang."])],
+[".pantun","Pantun acak sederhana",()=>pick(["Pergi ke taman melihat melati,\nPulang sebentar membawa roti.\nRajin belajar sepenuh hati,\nIlmu bertambah setiap hari.","Burung kecil hinggap di dahan,\nAngin berembus di pagi hari.\nJangan menyerah dalam pelajaran,\nTerus mencoba sampai mengerti."])]
+].forEach(([c,d,f])=>reg("Game & hiburan",c,d,f));
+
+// 81–100: catatan dan produktivitas
+[
+[".catat","Simpan catatan",a=>store("note",need(a,"isi catatan"))],
+[".bacacatatan","Baca catatan",()=>read("note")],
+[".hapuscatatan","Hapus catatan",()=>{localStorage.removeItem("tio_note");return "Catatan dihapus."}],
+[".todo","Simpan daftar tugas",a=>store("todo",need(a,"daftar tugas"))],
+[".bacatodo","Baca daftar tugas",()=>read("todo")],
+[".hapustodo","Hapus daftar tugas",()=>{localStorage.removeItem("tio_todo");return "Daftar tugas dihapus."}],
+[".ide","Ide kegiatan",()=>pick(["Buat kota mini di kertas.","Rancang logo untuk klub fiksi.","Buat daftar 10 nama robot.","Susun teka-teki sederhana.","Buat peta pulau khayalan."])],
+[".jadwal","Simpan jadwal",a=>store("schedule",need(a,"jadwal"))],
+[".bacajadwal","Baca jadwal",()=>read("schedule")],
+[".target","Simpan target",a=>store("goal",need(a,"target"))],
+[".bacatarget","Baca target",()=>read("goal")],
+[".namaacak","Nama acak",()=>pick(["Aruna","Bima","Cakra","Dira","Elang","Faris","Gita","Hana","Jati","Kirana"])],
+[".namabot","Buat nama bot",()=>pick(["NexaBot","TeraBot","LumoBot","KiboBot","AstraBot","MikoBot"])],
+[".judul","Buat judul",a=>"Judul: "+titleCase(need(a))],
+[".ringkas","Ringkas teks sederhana",a=>{let s=need(a);return s.length>240?s.slice(0,237)+"...":s}],
+[".templatebio","Template bio",()=> "Halo! Aku [nama].\nSuka: [hobi].\nSedang belajar: [hal]."],
+[".templatepesan","Template pesan sopan",()=> "Halo, izin bertanya. Apakah boleh saya meminta informasi lebih lanjut? Terima kasih."],
+[".checklist","Buat checklist",a=>need(a).split(",").map(x=>"☐ "+x.trim()).join("\n")],
+[".nomoracak","Nomor acak 4 digit",()=>String(1000+Math.floor(Math.random()*9000))],
+[".fokus","Tips fokus",()=>pick(["Kerjakan satu tugas dulu.","Singkirkan gangguan selama beberapa menit.","Bagi tugas besar menjadi bagian kecil.","Istirahat singkat setelah menyelesaikan satu bagian."])]
+].forEach(([c,d,f])=>reg("Produktivitas",c,d,f));
+
+// 101–120: belajar
+[
+[".definisi","Definisi kata sederhana",a=>"Coba cari arti kata '"+need(a)+"' di kamus tepercaya. Bot offline belum punya kamus lengkap."],
+[".ejaan","Periksa ejaan dasar",a=>{let s=need(a);return "Teks: "+s+"\nTips: periksa huruf kapital di awal kalimat dan tanda baca. Pemeriksaan ini bukan kamus otomatis."}],
+[".sinonim","Sinonim contoh",a=>{let k=need(a).toLowerCase();let d={bagus:"baik, elok, menarik",cepat:"lekas, kencang",senang:"gembira, bahagia",pintar:"cerdas, pandai",besar:"luas, agung"};return d[k]||"Belum ada di kamus mini Tio."}],
+[".antonim","Antonim contoh",a=>{let k=need(a).toLowerCase();let d={besar:"kecil",tinggi:"rendah",cepat:"lambat",panas:"dingin",rajin:"malas",terang:"gelap"};return d[k]||"Belum ada di kamus mini Tio."}],
+[".english","Frasa Inggris dasar",()=>pick(["Hello = Halo","Thank you = Terima kasih","Good morning = Selamat pagi","How are you? = Apa kabar?","See you = Sampai jumpa"])],
+[".angkainggris","Angka ke bahasa Inggris (0–20)",a=>{let n=Number(need(a));let w=["zero","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve","thirteen","fourteen","fifteen","sixteen","seventeen","eighteen","nineteen","twenty"];return Number.isInteger(n)&&n>=0&&n<=20?w[n]:"Masukkan angka 0–20."}],
+[".quiz","Kuis pengetahuan umum",()=>{let q=pick([{q:"Planet tempat kita tinggal?",a:"bumi"},{q:"Hewan terbesar di dunia?",a:"paus biru"},{q:"Alat untuk mengukur suhu?",a:"termometer"}]);sessionStorage.setItem("tio_quiz",q.a);return q.q+"\nJawab dengan .jawabquiz jawaban."}],
+[".jawabquiz","Jawab kuis",a=>need(a).toLowerCase()===sessionStorage.getItem("tio_quiz")?"Benar!":"Belum tepat. Coba kuis baru dengan .quiz."],
+[".rumusluas","Rumus luas persegi panjang",()=>"Luas = panjang × lebar."],
+[".rumussegitiga","Rumus luas segitiga",()=>"Luas = ½ × alas × tinggi."],
+[".rumuslingkaran","Rumus luas lingkaran",()=>"Luas = π × r × r."],
+[".rumuskeliling","Rumus keliling persegi",()=>"Keliling = 4 × sisi."],
+[".konversibiner","Desimal ke biner",a=>{let n=Number(need(a));if(!Number.isInteger(n)||n<0||n>65535)throw Error("Masukkan bilangan bulat 0–65535.");return n.toString(2)}],
+[".binertodesimal","Biner ke desimal",a=>{let s=need(a);if(!/^[01]+$/.test(s))throw Error("Masukkan angka biner 0 dan 1 saja.");return String(parseInt(s,2))}],
+[".acaksoal","Buat soal matematika",()=>{let a=1+Math.floor(Math.random()*20),b=1+Math.floor(Math.random()*20);sessionStorage.setItem("tio_math",a+b);return `${a} + ${b} = ? Jawab .jawabsoal ANGKA`}],
+[".jawabsoal","Jawab soal matematika",a=>Number(need(a))===Number(sessionStorage.getItem("tio_math"))?"Jawaban benar!":"Belum tepat. Coba .acaksoal lagi."],
+[".hurufvokal","Hitung huruf vokal",a=>(need(a).match(/[aiueo]/gi)||[]).length+" huruf vokal"],
+[".hurufkonsonan","Hitung huruf konsonan",a=>(need(a).match(/[bcdfghjklmnpqrstvwxyz]/gi)||[]).length+" huruf konsonan"],
+[".alfabet","Tampilkan alfabet",()=>"ABCDEFGHIJKLMNOPQRSTUVWXYZ"],
+[".belajar","Tips belajar",()=>pick(["Buat rangkuman singkat setelah membaca.","Coba kerjakan latihan tanpa melihat jawaban dulu.","Ulangi materi dengan jeda waktu.","Tanyakan bagian yang belum dipahami."])]
+].forEach(([c,d,f])=>reg("Pendidikan",c,d,f));
+
+// 121–140: kreativitas
+[
+[".puisi","Puisi singkat",()=> "Langit pagi mulai bercahaya,\nHarapan tumbuh bersama asa,\nLangkah kecil tetap bermakna,\nTerus berkarya sepanjang masa."],
+[".pantun2","Pantun kedua",()=> "Jalan-jalan ke tepi kali,\nMelihat ikan berenang cepat.\nKalau ingin menggapai mimpi,\nBelajar tekun dan tetap semangat."],
+[".slogan","Buat slogan",a=>need(a).toUpperCase()+" — mulai hari ini!"],
+[".motto","Motto acak",()=>pick(["Berani mencoba, siap belajar.","Satu langkah setiap hari.","Kreativitas dimulai dari rasa ingin tahu."])],
+[".karakter","Buat karakter fiksi",()=>{let n=pick(["Raka","Mira","Tano","Lumi"]);return `${n}: penjelajah muda yang suka memecahkan teka-teki.`}],
+[".dunfiksi","Ide dunia fiksi",()=> "Sebuah pulau terapung dengan kota-kota kecil yang terhubung jembatan cahaya."],
+[".namaKota","Nama kota fiksi",()=>pick(["Kota Awan","Nusaraya","Bintang Timur","Lembah Arunika","Telaga Biru"])],
+[".namahewan","Nama hewan fiksi",()=>pick(["Lumora","Bintik","Zerun","Kawira","Momo"])],
+[".warnaacak","Warna acak",()=>pick(["Merah","Biru","Hijau","Kuning","Ungu","Oranye","Toska"])],
+[".kombinasiwarna","Saran kombinasi warna",()=>pick(["Biru + putih + abu-abu","Hijau + krem + cokelat","Ungu + merah muda + putih","Hitam + kuning + putih"])],
+[".idegame","Ide game",()=>pick(["Game membangun kota di pulau kecil.","Game teka-teki mencari benda tersembunyi.","Game merawat robot virtual.","Game menjelajah planet fiksi."])],
+[".idecerita","Ide cerita",()=>pick(["Seorang anak menemukan peta menuju perpustakaan rahasia.","Robot penjaga taman belajar memahami alam.","Sebuah kota kehilangan semua jam dan harus mencari waktu."])],
+[".dialog","Contoh dialog",()=> "A: Kamu sudah siap?\nB: Siap! Kita mulai sekarang.\nA: Ayo bekerja sama!"],
+[".namausaha","Nama usaha fiksi",()=>pick(["Kreasi Kita","Langit Studio","Bintang Digital","Ruang Karya"])],
+[".logoide","Ide logo",a=>"Ide logo untuk "+need(a)+": gunakan simbol sederhana, dua warna utama, dan tulisan yang mudah dibaca."],
+[".hashtag","Buat hashtag",a=>need(a).toLowerCase().replace(/[^a-z0-9 ]/g,"").trim().split(/\s+/).map(x=>"#"+x).join(" ")],
+[".caption","Caption singkat",a=>need(a)+" ✨ Setiap hari adalah kesempatan untuk berkarya."],
+[".namaakun","Nama akun",()=>pick(["TioCreative","RuangIde","PixelNusa","KaryaKecil","LangitLab"])],
+[".teksdekor","Dekorasi teks",a=>"✦･ﾟ: "+need(a)+" :ﾟ･✦"],
+[".ascii","Gambar teks sederhana",()=> " [ o_o ]\n  /| |\\\\\n   / \\\\ "]
+].forEach(([c,d,f])=>reg("Kreativitas",c,d,f));
+
+// 141–160: perangkat & teks digital
+[
+[".urlencode","Encode teks URL",a=>encodeURIComponent(need(a))],
+[".urldecode","Decode teks URL",a=>{try{return decodeURIComponent(need(a))}catch(e){throw Error("Format URL tidak valid.")}}],
+[".base64","Encode Base64 teks",a=>btoa(unescape(encodeURIComponent(need(a))))],
+[".unbase64","Decode Base64 teks",a=>{try{return decodeURIComponent(escape(atob(need(a))))}catch(e){throw Error("Base64 tidak valid.")}}],
+[".jsonrapi","Rapikan JSON",a=>{try{return JSON.stringify(JSON.parse(need(a)),null,2)}catch(e){throw Error("JSON tidak valid.")}}],
+[".jsonmin","Minify JSON",a=>{try{return JSON.stringify(JSON.parse(need(a)))}catch(e){throw Error("JSON tidak valid.")}}],
+[".warnahex","Buat kode warna acak",() => "#"+Math.floor(Math.random()*16777215).toString(16).padStart(6,"0")],
+[".cekpanjang","Hitung panjang teks",a=>need(a).length+" karakter"],
+[".hapusangka","Hapus angka dari teks",a=>need(a).replace(/[0-9]/g,"")],
+[".hapussimbol","Hapus simbol sederhana",a=>need(a).replace(/[^\w\s]/g,"")],
+[".angkaacak6","Kode angka acak 6 digit",()=>String(Math.floor(100000+Math.random()*900000))],
+[".uuid","Buat ID acak",()=>crypto.randomUUID?crypto.randomUUID():"id-"+Date.now()+"-"+Math.random().toString(16).slice(2)],
+[".cekbrowser","Info browser",()=>navigator.userAgent],
+[".bahasa","Bahasa browser",()=>navigator.language||"Tidak diketahui"],
+[".layar","Ukuran layar",()=>`${screen.width} × ${screen.height}`],
+[".online","Status koneksi",()=>navigator.onLine?"Browser mendeteksi koneksi online.":"Browser mendeteksi offline."],
+[".copy","Salin teks ke clipboard",a=>{need(a);if(!navigator.clipboard)throw Error("Clipboard tidak tersedia di browser ini.");navigator.clipboard.writeText(a);return "Teks dikirim ke clipboard."}],
+[".downloadteks","Unduh teks sebagai TXT",a=>{let blob=new Blob([need(a)],{type:"text/plain"}),u=URL.createObjectURL(blob),l=document.createElement("a");l.href=u;l.download="catatan-tio.txt";l.click();URL.revokeObjectURL(u);return "File TXT dibuat."}],
+[".reload","Muat ulang halaman",()=>{setTimeout(()=>location.reload(),300);return "Memuat ulang Tio..."}],
+[".fullscreen","Mode layar penuh",()=>{if(!document.fullscreenElement){if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen();return "Meminta mode layar penuh."}if(document.exitFullscreen)document.exitFullscreen();return "Keluar dari layar penuh."}]
+].forEach(([c,d,f])=>reg("Digital & browser",c,d,f));
+
+// 161–180: informasi lokal, kebiasaan, dan utilitas
+[
+[".motivasi","Motivasi",()=>pick(["Kamu tidak harus sempurna untuk mulai.","Terus belajar, satu hal baru setiap hari.","Istirahat juga bagian dari proses.","Coba lagi dengan cara yang berbeda."])],
+[".istirahat","Saran istirahat",()=> "Istirahat sejenak, minum air, dan alihkan pandangan dari layar."],
+[".air","Pengingat minum",()=> "Pengingat: minum air sesuai kebutuhan tubuhmu."],
+[".napas","Jeda tenang",()=> "Tarik napas perlahan, lalu hembuskan dengan nyaman. Ulangi beberapa kali jika membantu."],
+[".hariini","Ringkasan tanggal",()=>dateText()+"\nSemoga harimu berjalan baik!"],
+[".cuaca","Info cuaca",()=> "Fitur cuaca langsung memerlukan data internet/API. Versi tanpa API belum bisa menampilkan cuaca nyata."],
+[".berita","Info berita",()=> "Berita terbaru membutuhkan koneksi ke sumber berita. Tio offline tidak mengambil berita."],
+[".search","Pencarian web",a=>{let q=need(a,"kata pencarian");return "Buka pencarian web: https://www.google.com/search?q="+encodeURIComponent(q)}],
+[".youtube","Cari video YouTube",a=>"Buka: https://www.youtube.com/results?search_query="+encodeURIComponent(need(a))],
+[".maps","Cari lokasi di peta",a=>"Buka: https://www.google.com/maps/search/"+encodeURIComponent(need(a))],
+[".wikipedia","Cari di Wikipedia",a=>"Buka: https://id.wikipedia.org/w/index.php?search="+encodeURIComponent(need(a))],
+[".translate","Terjemahkan bahasa Indonesia ke bahasa Inggris",a=>"English: "+translateToEnglish(need(a,"teks bahasa Indonesia"))],
+[".qr","Pembuat QR",a=>{let s=need(a);return "Untuk membuat QR nyata dibutuhkan pustaka QR atau layanan eksternal. Tio tanpa API belum membuat gambar QR."}],
+[".password","Buat kata sandi acak",()=>{let chars="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#";let out="";for(let i=0;i<16;i++)out+=chars[Math.floor(Math.random()*chars.length)];return "Kata sandi acak: "+out+"\nJangan bagikan kepada siapa pun dan simpan dengan aman."}],
+[".cekpanjangpassword","Cek panjang teks sandi",a=>"Panjang teks: "+need(a).length+" karakter. Jangan kirim kata sandi asli ke chat."],
+[".warna","Warna latar chat",a=>{let c=need(a);if(!/^#[0-9a-f]{6}$/i.test(c))throw Error("Contoh warna: .warna #1677ff");document.documentElement.style.setProperty("--blue",c);return "Warna utama diubah."}],
+[".font","Ukuran huruf chat",a=>{let n=Number(need(a));if(n<12||n>22)throw Error("Pilih ukuran 12 sampai 22.");chat.style.fontSize=n+"px";return "Ukuran teks chat diubah."}],
+[".exportchat","Unduh riwayat chat",()=>{let t=[...chat.querySelectorAll(".msg")].map(x=>x.innerText).join("\n\n");let b=new Blob([t],{type:"text/plain"}),u=URL.createObjectURL(b),l=document.createElement("a");l.href=u;l.download="riwayat-tio.txt";l.click();URL.revokeObjectURL(u);return "Riwayat chat diunduh."}],
+[".hapusriwayat","Hapus riwayat tersimpan",()=>{chat.innerHTML="";localStorage.removeItem("tio_history_v1");return "Riwayat chat dibersihkan."}],
+[".tipsaman","Tips aman memakai internet",()=> "Jangan bagikan kata sandi, kode OTP, alamat rumah, atau data pribadi kepada orang yang tidak dikenal."]
+].forEach(([c,d,f])=>reg("Utilitas",c,d,f));
+
+// 181–200: sistem dan bantuan tambahan
+[
+[".daftar","Daftar nama perintah",()=>commands.map(x=>x.cmd).join(", ")],
+[".jumlah","Jumlah program",()=>`Saat ini ada ${commands.length} perintah terdaftar.`],
+[".kategori","Daftar kategori",()=>[...new Set(commands.map(x=>x.category))].join("\n")],
+[".cari","Cari perintah",a=>{let q=need(a).toLowerCase();let m=commands.filter(x=>(x.cmd+" "+x.desc).toLowerCase().includes(q));return m.length?m.map(x=>x.cmd+" — "+x.desc).join("\n"):"Tidak ditemukan."}],
+[".contoh","Contoh penggunaan",()=>".kalkulator 12*8\n.hurufbesar halo tio\n.catat beli buku\n.acak 1 100\n.gunting batu"],
+[".status","Status Tio",()=> "Status: aktif\nMode: lokal tanpa API\nJumlah program: "+commands.length],
+[".wakturespons","Cek waktu sistem",()=> "Jam perangkat: "+timeText()],
+[".sapaan","Sapaan acak",()=>pick(["Hai!","Halo!","Apa kabar?","Selamat datang!"])],
+[".terimakasih","Balasan terima kasih",()=> "Sama-sama! Senang bisa membantu."],
+[".bye","Pamit",()=> "Sampai jumpa lagi! 👋"],
+[".resetwarna","Kembalikan warna default",()=>{document.documentElement.style.setProperty("--blue","#1677ff");return "Warna dikembalikan."}],
+[".resetfont","Reset ukuran teks",()=>{chat.style.fontSize="";return "Ukuran teks direset."}],
+[".tentang","Tentang Tio",()=> "Tio adalah chatbot perintah yang berjalan di browser. Jawabannya berasal dari program yang ditulis di file ini."],
+[".bantuan","Bantuan singkat",()=> "Pilih tab 200 Program untuk melihat fitur. Tekan tombol program untuk memasukkan perintah ke kolom chat."],
+[".simpanprofil","Simpan nama panggilan",a=>store("profile",need(a,"nama panggilan"))],
+[".profil","Lihat nama panggilan",()=>read("profile")],
+[".hapusprofil","Hapus nama panggilan",()=>{localStorage.removeItem("tio_profile");return "Profil lokal dihapus."}],
+[".waktutanggal","Waktu dan tanggal",()=>dateText()+"\n"+timeText()],
+[".acakpilihan","Pilih item acak dari daftar",a=>pick(need(a).split(",").map(x=>x.trim()).filter(Boolean))],
+[".selesai","Penutup",()=> "Program Tio siap digunakan. Ketik .menu untuk membuka daftar fitur."]
+].forEach(([c,d,f])=>reg("Sistem Persitas",c,d,f));
+
+// Total: 10 kategori x 20 program = 200 program terdaftar.
+
+// Safety net: ensure all registered commands have a handler.
+const commandMap=new Map(commands.map(x=>[x.cmd.toLowerCase(),x]));
+function showCommands(filter=""){const q=filter.toLowerCase();const list=commands.filter(x=>(x.cmd+" "+x.desc+" "+x.category).toLowerCase().includes(q));$("#commandGrid").innerHTML="";list.forEach(x=>{let b=document.createElement("button");b.className="cmd";let strong=document.createElement("b");strong.textContent=x.cmd;let span=document.createElement("span");span.textContent=x.desc;b.append(strong,span);b.onclick=()=>{entry.value=x.cmd+" ";entry.focus();panel.classList.remove("show");document.querySelector('[data-tab="chat"]').classList.add("active");};$("#commandGrid").appendChild(b)});$("#categories").innerHTML="";["Semua",...new Set(commands.map(x=>x.category))].forEach(cat=>{let b=document.createElement("button");b.className="chip";b.textContent=cat;b.onclick=()=>{document.querySelectorAll(".chip").forEach(z=>z.style.background="white");b.style.background="#eaf2ff";showCommands(cat==="Semua"?"":cat)};$("#categories").appendChild(b)});}
+function answerOffline(s){
+  const q=s.toLowerCase().replace(/[?!.,]/g," ").replace(/\s+/g," ").trim();
+  const has=(...words)=>words.some(w=>q.includes(w));
+  if(/^(halo|hai|hi|hello|hei|p)$/.test(q)) return pick(["Halo juga! 😎 Ada yang mau kamu obrolin?","Haiii! Tio siap menemani chat. 🤖","Halo! Mau coba fitur apa hari ini?"]);
+  if(has("apa kabar","gimana kabar","kabarmu")) return pick(["Aku baik dan siap menjawab pesanmu! Kamu sendiri gimana?","Persitas aktif nih 😁 Ada cerita apa?"]);
+  if(has("siapa kamu","kamu siapa","nama kamu")) return "Aku Persitas Bot! Aku chatbot lokal yang punya 200 program dan beberapa jawaban percakapan offline. 🤖";
+  if(has("terima kasih","makasih","thanks")) return pick(["Sama-sama! 😁","Siap! Senang bisa membantu.","Sama-sama, ada lagi yang mau dicoba?"]);
+  if(has("apa itu","jelaskan","pengertian")) return "Boleh! Tulis topiknya lebih lengkap ya. Pengetahuanku masih terbatas karena aku berjalan offline tanpa API.";
+  if(has("cuaca","hujan","panas")) return "Aku belum bisa mengambil cuaca langsung tanpa koneksi layanan cuaca. Kamu bisa cek aplikasi cuaca di HP.";
+  if(has("jam berapa","sekarang jam","waktu sekarang")) return "Sekarang pukul "+timeText()+".";
+  if(has("tanggal berapa","hari apa","tanggal sekarang")) return "Hari ini "+dateText()+".";
+  if(has("bosan","gabut")) return pick(["Kita main tebak-tebakan yuk! Ketik .tebakangka.","Coba buka .menu, ada banyak program yang bisa dicoba.","Mau tantangan kecil? Ketik .acak 1 100!"]);
+  if(has("sedih","capek","lelah")) return pick(["Semoga keadaanmu segera membaik. Mau cerita sedikit?","Istirahat sebentar juga boleh. Aku bisa menemani ngobrol di sini."]);
+  if(has("lucu","jokes","lelucon")) return pick(["Kenapa komputer suka kedinginan? Karena banyak Windows terbuka. 😆","Kenapa robot jarang terlambat? Karena selalu mengikuti jadwal sistem! 🤖"]);
+  if(has("game","main")) return "Ada beberapa permainan sederhana! Coba .menu lalu cari kategori Game & hiburan.";
+  if(has("kamu bisa apa","fitur apa","bisa apa")) return "Aku punya 200 program seperti kalkulator, game sederhana, teks, waktu, catatan, dan utilitas. Ketik .menu untuk melihat semuanya.";
+  if(has("persitas","tio ai")) return "Persitas Bot berjalan secara lokal di browser. Aku masih versi offline, jadi jawaban bebas belum seluas AI online.";
+  return pick([
+    "Hmm, aku menangkap pesanmu. Bisa ceritakan sedikit lebih jelas?",
+    "Menarik! Aku masih belajar menjawab percakapan. Coba tambahkan sedikit konteks ya.",
+    "Aku belum punya jawaban tepat untuk itu, tapi aku bisa bantu lewat 200 program offline. Ketik .menu.",
+    "Oke, aku baca pesanmu. Coba tanyakan dengan kalimat yang lebih spesifik ya. 😄"
+  ]);
+}
+
+// Alarm lokal: halaman harus tetap terbuka agar alarm bisa berbunyi.
+let tioAlarmTimer=null, tioAlarmAt=0, tioAlarmAudio=null, tioAlarmObjectUrl=null, tioAlarmOsc=null, tioAlarmContext=null;
+const alarmPanel=document.getElementById("alarmPanel");
+const alarmTime=document.getElementById("alarmTime");
+const alarmSound=document.getElementById("alarmSound");
+const alarmFile=document.getElementById("alarmFile");
+const alarmFileWrap=document.getElementById("alarmFileWrap");
+const alarmStop=document.getElementById("alarmStop");
+function sayTio(text){
+  if("speechSynthesis" in window){
+    try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang="id-ID";u.rate=1; speechSynthesis.speak(u);}catch(e){}
+  }
+}
+function openAlarmSetup(){
+  const d=new Date(Date.now()+60000);
+  alarmTime.value=String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
+  alarmPanel.classList.add("open");
+  sayTio("Siap. Mau pakai suara normal atau suara dari file di folder HP?");
+}
+alarmSound.addEventListener("change",()=>{alarmFileWrap.style.display=alarmSound.value==="file"?"block":"none";});
+document.getElementById("alarmCancel").onclick=()=>alarmPanel.classList.remove("open");
+document.getElementById("alarmSave").onclick=()=>{
+  if(!alarmTime.value){alert("Pilih waktu alarm dulu ya.");return;}
+  if(alarmSound.value==="file" && (!alarmFile.files||!alarmFile.files[0])){alert("Pilih file audio dari folder HP dulu.");return;}
+  const [hh,mm]=alarmTime.value.split(":").map(Number);
+  const target=new Date();target.setHours(hh,mm,0,0);if(target.getTime()<=Date.now())target.setDate(target.getDate()+1);
+  tioAlarmAt=target.getTime();
+  if(tioAlarmTimer)clearInterval(tioAlarmTimer);
+  if(tioAlarmObjectUrl){URL.revokeObjectURL(tioAlarmObjectUrl);tioAlarmObjectUrl=null;}
+  if(tioAlarmAudio){tioAlarmAudio.pause();tioAlarmAudio=null;}
+  if(alarmSound.value==="file"){
+    tioAlarmObjectUrl=URL.createObjectURL(alarmFile.files[0]);
+    tioAlarmAudio=new Audio(tioAlarmObjectUrl);tioAlarmAudio.loop=true;
+  }else{tioAlarmAudio=null;}
+  alarmPanel.classList.remove("open");
+  const timeLabel=alarmTime.value;
+  add("⏰ Alarm berhasil dipasang pukul "+timeLabel+". Suara: "+(alarmSound.value==="file"?"file pilihanmu":"normal Tio")+".");
+  sayTio("Siap, alarm dipasang pukul "+timeLabel);
+  tioAlarmTimer=setInterval(()=>{if(Date.now()>=tioAlarmAt){clearInterval(tioAlarmTimer);tioAlarmTimer=null;ringTioAlarm();}},500);
+};
+function ringTioAlarm(){
+  alarmStop.style.display="block";
+  sayTio("Waktunya! Ini alarm dari Persitas.");
+  if(tioAlarmAudio){tioAlarmAudio.play().catch(()=>sayTio("Alarm berbunyi. Ketuk tombol matikan alarm."));}
+  else{
+    try{
+      const AC=window.AudioContext||window.webkitAudioContext;
+      if(AC){tioAlarmContext=new AC();let n=0;
+        const beep=()=>{if(!tioAlarmContext||n>=30)return;const o=tioAlarmContext.createOscillator(),g=tioAlarmContext.createGain();o.frequency.value=880;o.type="sine";g.gain.value=.18;o.connect(g);g.connect(tioAlarmContext.destination);o.start();o.stop(tioAlarmContext.currentTime+.22);n++;setTimeout(beep,450);};
+        beep();
+      }
+    }catch(e){}
+  }
+}
+alarmStop.onclick=()=>{
+  if(tioAlarmAudio){tioAlarmAudio.pause();tioAlarmAudio.currentTime=0;}
+  if(tioAlarmContext){tioAlarmContext.close().catch(()=>{});tioAlarmContext=null;}
+  alarmStop.style.display="none";sayTio("Alarm dimatikan.");
+};
+function isAlarmRequest(s){return /\b(setel|atur|buat|pasang|bikin)\s+alarm\b/i.test(s)||/^alarm$/i.test(s.trim());}
+
+
+function run(raw){
+  let s=clean(raw);if(!s)return;
+  // Otomatis tambahkan titik untuk semua nama perintah yang terdaftar.
+  // Argumen setelah nama perintah tetap dipertahankan, misalnya "kalkulator 12*8".
+  const typedFirst=s.split(/\s+/)[0].toLowerCase();
+  if(!typedFirst.startsWith(".") && commandMap.has("."+typedFirst)){
+    s="."+s;
+  }
+  add(s,"user");
+  if(isAlarmRequest(s)){
+    add("Siap! Kita atur alarmnya dulu ya. Pilih waktu dan suara alarm di jendela yang muncul.");
+    openAlarmSetup();
+    return;
+  }
+  let first=s.split(/\s+/)[0].toLowerCase(),arg=argOf(s);
+  let typing=document.createElement("div");
+  typing.className="typing";
+  typing.innerHTML='<span class="ball"></span><span>Tio sedang berpikir...</span>';
+  chat.appendChild(typing);chat.scrollTop=chat.scrollHeight;
+  setTimeout(function(){
+    const ball=typing.querySelector(".ball");
+    if(ball)ball.classList.add("kick");
+    setTimeout(function(){
+      let result;
+      try{
+        let item=commandMap.get(first);
+        if(item){result=item.run(arg);}
+        else if(!s.startsWith(".")){result=answerOffline(s);}
+        else{result="Perintah tidak dikenal. Ketik .menu atau .cari kata kunci.";}
+      }catch(e){result="Oops: "+e.message;}
+      if(typing.parentNode)typing.parentNode.removeChild(typing);
+      if(result!==undefined&&result!==null)add(String(result));
+      chat.scrollTop=chat.scrollHeight;
+    },420);
+  },620);
+}
+function send(){let s=entry.value.trim();if(!s)return;entry.value="";run(s);}
+$("#send").onclick=send;entry.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();send();}});
+// Voice input uses the browser speech-recognition engine when available.
+let voiceRecognition=null,voiceOn=false,voiceOutput=false;
+const voiceBtn=document.getElementById("voiceInput"),voiceToggle=document.getElementById("voiceToggle");
+function speakReply(text){if(!voiceOutput||!("speechSynthesis" in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(text).slice(0,900));u.lang="id-ID";u.rate=1;speechSynthesis.speak(u);}catch(e){}}
+voiceToggle.onclick=()=>{voiceOutput=!voiceOutput;voiceToggle.textContent=voiceOutput?"🔊":"🔇";voiceToggle.title=voiceOutput?"Suara balasan aktif":"Suara balasan mati";if(!voiceOutput&&"speechSynthesis" in window)speechSynthesis.cancel();};
+const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(SpeechRecognition){voiceRecognition=new SpeechRecognition();voiceRecognition.lang="id-ID";voiceRecognition.continuous=false;voiceRecognition.interimResults=false;voiceRecognition.onstart=()=>{voiceOn=true;voiceBtn.classList.add("listening");voiceBtn.textContent="⏺️";};voiceRecognition.onend=()=>{voiceOn=false;voiceBtn.classList.remove("listening");voiceBtn.textContent="🎙️";};voiceRecognition.onerror=()=>{voiceBtn.title="Suara tidak terbaca. Coba lagi.";};voiceRecognition.onresult=e=>{const said=e.results[0][0].transcript;entry.value=said;send();};voiceBtn.onclick=()=>{try{if(voiceOn)voiceRecognition.stop();else voiceRecognition.start();}catch(e){}};}else{voiceBtn.onclick=()=>alert("Fitur input suara belum didukung browser ini. Coba buka file di Chrome dan izinkan mikrofon.");}
+
+const menuBtn=$("#menuBtn"); if(menuBtn) menuBtn.onclick=()=>{panel.classList.toggle("show");showCommands()};
+document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-tab]").forEach(x=>x.classList.remove("active"));b.classList.add("active");if(b.dataset.tab==="commands"){panel.classList.add("show");showCommands()}else if(b.dataset.tab==="about"){panel.classList.add("show");$("#commandGrid").innerHTML="<p>Persitas berjalan tanpa API. Alarm lokal tersedia, tetapi halaman harus tetap terbuka agar bisa berbunyi. Riwayat disimpan di browser perangkat ini.</p>";$("#categories").innerHTML=""}else panel.classList.remove("show")});
+$("#search").addEventListener("input",e=>showCommands(e.target.value));
+
+loadHistory();showCommands();
+</script>
+
+<script>
+(function(){
+  const chat=document.getElementById("chat");
+  const drawer=document.getElementById("historyDrawer");
+  const shade=document.getElementById("historyShade");
+  const list=document.getElementById("historyList");
+  if(!chat||!drawer)return;
+  const storeKey=()=>"persitas_chat_sessions_v2_guest";
+  let sessions=[],current="";
+  const makeId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+  const preview=html=>{
+    const box=document.createElement("div");box.innerHTML=html;
+    const m=box.querySelectorAll(".msg");
+    return m.length?(m[m.length-1].textContent||"Obrolan baru").trim().slice(0,62):"Obrolan baru";
+  };
+  function persist(){
+    const item=sessions.find(x=>x.id===current);
+    if(item)item.html=chat.innerHTML;
+    try{localStorage.setItem(storeKey(),JSON.stringify(sessions));}catch(e){}
+    render();
+  }
+  function render(){
+    list.innerHTML="";
+    if(!sessions.length){list.innerHTML='<div class="history-empty">Belum ada riwayat. Tekan “Obrolan baru” untuk mulai.</div>';return;}
+    [...sessions].reverse().forEach(item=>{
+      const b=document.createElement("button");b.className="history-item"+(item.id===current?" active":"");
+      const title=document.createElement("strong");title.textContent=item.title||preview(item.html);
+      const sub=document.createElement("small");sub.textContent=new Date(item.updated||Date.now()).toLocaleString("id-ID",{dateStyle:"short",timeStyle:"short"});
+      b.append(title,sub);b.onclick=()=>openSession(item.id);list.appendChild(b);
+    });
+  }
+  function openDrawer(open){drawer.classList.toggle("open",open);shade.classList.toggle("open",open);}
+  function openSession(id){
+    persist();
+    const item=sessions.find(x=>x.id===id);if(!item)return;
+    current=id;chat.innerHTML=item.html||"";
+    if(!chat.innerHTML)chat.innerHTML='<div class="msg bot">Halo! Aku Persitas. Ada yang mau kamu obrolkan? <div class="time"></div></div>';
+    persist();openDrawer(false);chat.scrollTop=chat.scrollHeight;
+  }
+  function newSession(){
+    persist();
+    const item={id:makeId(),title:"Obrolan baru",html:'<div class="msg bot">Halo! Aku Persitas. 😎<br>Ada yang mau kamu obrolkan? Ketik <b>.menu</b> untuk melihat program.</div>',updated:Date.now()};
+    sessions.push(item);current=item.id;chat.innerHTML=item.html;persist();openDrawer(false);chat.scrollTop=chat.scrollHeight;
+  }
+  function load(){
+    let saved=[];
+    try{saved=JSON.parse(localStorage.getItem(storeKey())||"[]")}catch(e){}
+    if(Array.isArray(saved)&&saved.length){
+      sessions=saved;current=sessions[sessions.length-1].id;
+      const item=sessions.find(x=>x.id===current);chat.innerHTML=item?.html||"";
+    }else{
+      const old=chat.innerHTML;
+      const item={id:makeId(),title:"Obrolan pertama",html:old,updated:Date.now()};
+      sessions=[item];current=item.id;
+    }
+    persist();
+  }
+  window.saveHistory=persist;
+  document.getElementById("historyToggle").onclick=()=>openDrawer(true);
+  document.getElementById("historyClose").onclick=()=>openDrawer(false);
+  shade.onclick=()=>openDrawer(false);
+  document.getElementById("newChat").onclick=newSession;
+  load();
+  window.addEventListener("beforeunload",persist);
+})();
+</script>
+
+<script>
+(function(){
+  const box=document.getElementById("quickNotesText");
+  const save=document.getElementById("saveQuickNotes");
+  const clear=document.getElementById("clearQuickNotes");
+  const status=document.getElementById("notesStatus");
+  if(!box||!save||!clear)return;
+  const key=()=>{
+    return "persitas_quick_notes_v2_guest";
+  };
+  function load(){try{box.value=localStorage.getItem(key())||"";status.textContent="Tersimpan di perangkat ini";}catch(e){status.textContent="Penyimpanan tidak tersedia";}}
+  function saveNotes(){try{localStorage.setItem(key(),box.value);status.textContent="Tersimpan ✓";}catch(e){status.textContent="Gagal menyimpan";}}
+  save.addEventListener("click",saveNotes);
+  clear.addEventListener("click",()=>{box.value="";saveNotes();});
+  load();
+
+})();
+</script>
+
+</body>
+</html>
